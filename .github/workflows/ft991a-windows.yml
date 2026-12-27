@@ -151,7 +151,7 @@ jobs:
         shell: cmd
         working-directory: wfview
         run: |
-          qmake wfview.pro CONFIG+=release ${{ env.WFVIEW_MCP_CONFIG }}
+          qmake wfview.pro CONFIG+=release WFVIEW_TAG_OVERRIDE=v%FT991A_BUILD% ${{ env.WFVIEW_MCP_CONFIG }}
           jom -j %NUMBER_OF_PROCESSORS%
 
       - name: Deploy Qt dependencies
