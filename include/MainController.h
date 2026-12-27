@@ -571,6 +571,7 @@ private:
     bool meterTypeRequested(meter_t meterType) const;
     bool primaryMeterUses(funcs command, uchar receiver) const;
     void applyMeterRequest(const QString& consumer, meter_t meterType);
+    void updateTciMeterRequests();
     void refreshMeterRequests();
     QVariantMap uiSpecs;
     QVariantMap repeaterState() const;
@@ -805,6 +806,7 @@ private:
     double m_optionalMeter2Level = 0.0;
     double m_optionalMeter3Level = 0.0;
     QHash<QString, meter_t> m_meterRequests;
+    bool m_tciTxSensorsWanted = false;
     QHash<int, double> m_meterLevels;
     int m_meterLevelsRevision = 0;
     QTimer radioClockSyncTimer;

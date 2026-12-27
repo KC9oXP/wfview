@@ -98,6 +98,8 @@ signals:
     // The transmitting client ended its transmission; no more audio follows.
     void txAudioEnded();
     void transmitRequested(bool transmit);
+    // Whether any connected client wants the TX meter readings (tx_sensors).
+    void txSensorsRequested(bool wanted);
 
 public slots:
     void receiveTCIAudio(audioPacket audio);
@@ -134,6 +136,7 @@ private:
     void queueIfSupported(funcs func, const QVariant &value, uchar receiver = 0, bool unique = false);
     bool wantsChrono(const connStatus &status) const { return status.connected && status.rxaudio; }
     void updateChronoTimer();
+    void updateTxSensorsRequest();
 
     QWebSocketServer *server;
     // TX chrono frames are sent from a steady clock, one per TCI_AUDIO_SAMPLES
@@ -172,6 +175,7 @@ private:
     double txMeterAlc = 0.0;
     double txMeterPower = 0.0;
     double txMeterSwr = 1.0;
+    bool txSensorsWanted = false;
 };
 
 #endif // TCISERVER_H

@@ -2168,6 +2168,15 @@ void MainController::applyMeterRequest(const QString& consumer, meter_t meterTyp
         queue->addUnique(priorityHighest, queueItem(newCommand, true, meterPollReceiver(meterType)));
 }
 
+void MainController::updateTciMeterRequests()
+{
+    // tx_sensors carries power, SWR and ALC. The primary meter already reads
+    // power on transmit; the others are only read when something asks for them.
+    const bool wanted = m_tciTxSensorsWanted && m_transmitting;
+    applyMeterRequest(QStringLiteral("tciSWR"), wanted ? meterSWR : meterNone);
+    applyMeterRequest(QStringLiteral("tciALC"), wanted ? meterALC : meterNone);
+}
+
 void MainController::refreshMeterRequests()
 {
     if (!queue || !rigCaps)
@@ -3913,6 +3922,10 @@ void MainController::setupTciServer()
     tci->moveToThread(tciThread);
     connect(queue, &cachingQueue::rigCapsUpdated, tci, &tciServer::receiveRigCaps);
     connect(tci, &tciServer::transmitRequested, this, &MainController::handleTciTransmitRequested);
+    connect(tci, &tciServer::txSensorsRequested, this, [this](bool wanted) {
+        m_tciTxSensorsWanted = wanted;
+        updateTciMeterRequests();
+    });
     connect(tciThread, &QThread::finished, tci, &QObject::deleteLater);
     tciThread->start(QThread::TimeCriticalPriority);
     QMetaObject::invokeMethod(tci, "init", Qt::QueuedConnection, Q_ARG(quint16, prefs->tciPort));
@@ -3937,6 +3950,8 @@ void MainController::stopTciServer()
     tciThread->wait();
     tci = nullptr;
     tciThread = nullptr;
+    m_tciTxSensorsWanted = false;
+    updateTciMeterRequests();
     updateAudioRouteState();
 }
 
@@ -6788,6 +6803,7 @@ void MainController::receiveValueFromQueue(cacheItem val)
                 m_pttTimeoutTimer.stop();
             emit transmittingChanged();
             updatePrimaryMeterForTransmit(enabled);
+            updateTciMeterRequests();
             applyTransmitPolling(enabled);
         }
         break;
