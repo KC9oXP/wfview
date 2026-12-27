@@ -9,7 +9,7 @@ env:
   QT6_VERSION: 6.10.3
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
   WFVIEW_MCP_CONFIG: CONFIG+=mcp
-  FT991A_BUILD: 3.0-ft991a-beta2
+  FT991A_BUILD: 3.0-ft991a-beta3
 
 on:
   push:
