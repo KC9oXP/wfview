@@ -56,6 +56,8 @@ SOURCES += \
     $$PWD/tst_yaesustatusblock.cpp \
     $$PWD/tst_ft991arigfile.cpp \
     $$PWD/../src/audio/txaudiopacer.cpp \
+    $$PWD/tst_audioscope.cpp \
+    $$PWD/../src/audio/audioscope.cpp \
     $$PWD/../src/cluster.cpp \
     $$PWD/../src/ControllerController.cpp \
     $$PWD/../src/audiorouting.cpp \
@@ -91,4 +93,5 @@ HEADERS += \
     $$PWD/../include/txaudiopacer.h \
     $$PWD/../include/usbcontroller.h \
     $$PWD/../include/yaesuvalues.h \
-    $$PWD/../include/yaesustatusblock.h
+    $$PWD/../include/yaesustatusblock.h \
+    $$PWD/../include/audioscope.h

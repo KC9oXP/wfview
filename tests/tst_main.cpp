@@ -22,6 +22,7 @@ int runTxAudioPacerTests(int argc, char **argv);
 int runYaesuValuesTests(int argc, char **argv);
 int runYaesuStatusBlockTests(int argc, char **argv);
 int runFt991aRigFileTests(int argc, char **argv);
+int runAudioScopeTests(int argc, char **argv);
 
 int main(int argc, char **argv)
 {
@@ -49,5 +50,6 @@ int main(int argc, char **argv)
     status |= runYaesuValuesTests(argc, argv);
     status |= runYaesuStatusBlockTests(argc, argv);
     status |= runFt991aRigFileTests(argc, argv);
+    status |= runAudioScopeTests(argc, argv);
     return status;
 }
