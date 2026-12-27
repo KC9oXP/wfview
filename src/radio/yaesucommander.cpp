@@ -825,10 +825,15 @@ bool yaesuCommander::queueParsedExternalCommand(funcs func, const funcType &type
     case funcScopeHold:
     case funcOverflowStatus:
     case funcSMeterSqlStatus:
-    case funcSplitStatus:
     case funcTransceiverStatus:
         value.setValue(d.mid(0, 1).toUShort(&ok) != 0);
         break;
+    case funcSplitStatus:
+    {
+        const ushort split = d.mid(0, 1).toUShort(&ok);
+        value.setValue(split >= rigCaps.splitSetBase ? split != rigCaps.splitSetBase : split != 0);
+        break;
+    }
     case funcPBTInner:
     case funcPBTOuter:
         value.setValue<ushort>(d.mid(0, type.bytes).toUShort(&ok));
@@ -893,6 +898,7 @@ bool yaesuCommander::queueParsedExternalCommand(funcs func, const funcType &type
             case 1:
                 value.setValue<uchar>(1);
                 break;
+            case 2:
             case 3:
                 value.setValue<uchar>(2);
                 break;
@@ -1369,6 +1375,10 @@ void yaesuCommander::parseData(QByteArray data)
             case 1:
                 // 001: standard ATU on (measured on the FT-710)
                 value.setValue<uchar>(1);
+                break;
+            case 2:
+                // 002: tuning in progress (FT-991A)
+                value.setValue<uchar>(2);
                 break;
             case 10:
                 // 010: standard ATU on, not tuning (from the manual, unconfirmed)
@@ -1873,6 +1883,19 @@ void yaesuCommander::receiveCommand(funcs func, QVariant value, uchar receiver)
         value.setValue<uchar>(yaesuSwapToneMode(mode));
     }
 
+    if (func == funcSplitStatus && value.isValid())
+    {
+        // The repeater window sends a duplex mode, everything else a bool or a number.
+        const bool duplex = !strcmp(value.typeName(), "duplexMode_t");
+        const int split = duplex ? int(value.value<duplexMode_t>()) : value.toInt();
+        if (split != dmSplitOff && split != dmSplitOn)
+        {
+            qInfo(logRig()) << "Duplex mode" << split << "has no Yaesu split command, not sent";
+            return;
+        }
+        value.setValue<uchar>(uchar(rigCaps.splitSetBase + split));
+    }
+
     // On the FT-710, turning the speech processor on sets its level to 50 and
     // turning it off sets it to 0, so send the user's last level after turning it on.
     if (func == funcCompressorLevel && value.isValid() && value.value<uchar>() > 0)
@@ -2035,8 +2058,8 @@ void yaesuCommander::receiveCommand(funcs func, QVariant value, uchar receiver)
                         payload.append(QString::number(1).rightJustified(3, QChar('0')).toLatin1());
                         break;
                     case 2:
-                        // Run standard ATU tuning cycle: P1=0, P2=0, P3=3
-                        payload.append(QString::number(3).rightJustified(3, QChar('0')).toLatin1());
+                        // Run standard ATU tuning cycle: P1=0, P2=0, P3=3 (2 on the FT-991A)
+                        payload.append(QString::number(rigCaps.tunerTuneValue).rightJustified(3, QChar('0')).toLatin1());
                         break;
                     default:
                         break;
@@ -2104,6 +2127,9 @@ void yaesuCommander::receiveCommand(funcs func, QVariant value, uchar receiver)
                         if (yaesuWidthAppliesToMode(w.bands, m.reg))
                         {
                             if (w.hz >= width) {
+                                // The FT-991A only takes a width that matches its narrow setting.
+                                if (w.narrow >= 0)
+                                    payload.prepend("NA0" + QByteArray::number(w.narrow) + ";");
                                 payload.append(QString::number(w.num).rightJustified(cmd.bytes, QChar('0')).toLatin1());
                                 break;
                             }

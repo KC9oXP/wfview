@@ -279,10 +279,12 @@ struct agcType {
 
 struct widthsType {
     widthsType():bands(0),num(0),hz(0) {}
-    widthsType(ushort bands, uchar num, ushort hz) : bands(bands),num(num),hz(hz) {}
+    widthsType(ushort bands, uchar num, ushort hz, short narrow = -1) : bands(bands),num(num),hz(hz),narrow(narrow) {}
     ushort bands;
     uchar num;
     ushort hz;
+    // Yaesu narrow setting (NA0) that this width needs, 0 or 1; -1 if it doesn't depend on it.
+    short narrow = -1;
 };
 
 //model_kind determineRadioModel(quint8 rigID);
@@ -333,6 +335,11 @@ struct rigCapabilities {
     // The radio's tone mode uses 1 for tone squelch and 2 for tone (Yaesu FT-710 CT),
     // the reverse of wfview's 1 = tone, 2 = tone squelch.
     bool toneSquelchIsOne = false;
+    // Added to 0 = off and 1 = on when setting split. The FT-991A reports split as FT0/FT1
+    // but is set with FT2/FT3.
+    quint8 splitSetBase = 0;
+    // The Yaesu AC value that starts a tuning cycle: 3 on the FT-710, 2 on the FT-991A.
+    quint8 tunerTuneValue = 3;
     // In centre mode with split on, the radio centres its transmit spectrum on the transmit
     // frequency (TS-890S), so a scope axis that wfview works out must follow the TX VFO while
     // transmitting. Radios whose scope data carries its own range (Icom) don't need this.

@@ -342,6 +342,8 @@ void rigCommander::determineRigCaps()
     rigCaps.hasDV = settings->value("HasDV",false).toBool();
     rigCaps.hasTransmit = settings->value("HasTransmit",false).toBool();
     rigCaps.toneSquelchIsOne = settings->value("ToneSquelchIsOne", false).toBool();
+    rigCaps.splitSetBase = quint8(settings->value("SplitSetBase", 0).toUInt());
+    rigCaps.tunerTuneValue = quint8(settings->value("TunerTuneValue", 3).toUInt());
     rigCaps.scopeCenterFollowsTx = settings->value("ScopeCenterFollowsTx", false).toBool();
     rigCaps.hasFDcomms = settings->value("HasFDComms",false).toBool();
     rigCaps.hasCommand29 = settings->value("HasCommand29",false).toBool();
@@ -779,7 +781,8 @@ void rigCommander::determineRigCaps()
             settings->setArrayIndex(c);
             rigCaps.widths.push_back(widthsType(settings->value("Bands", 0).toString().toUShort(nullptr,16),
                                                 static_cast<uchar>(settings->value("Num", 0).toString().toUShort()),
-                                                settings->value("Hz", 0).toString().toUShort()));
+                                                settings->value("Hz", 0).toString().toUShort(),
+                                                settings->value("Narrow", -1).toString().toShort()));
         }
         std::sort(rigCaps.widths.begin(), rigCaps.widths.end(),
                   [](const widthsType &a, const widthsType &b) {
