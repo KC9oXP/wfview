@@ -16,6 +16,7 @@ private slots:
     void vfoReportNewerRules();
     void cwPitchStepsAndHz();
     void toneModeSwap();
+    void widthMaskSelectsModes();
 };
 
 void YaesuValuesTest::delayCodesMatchTable()
@@ -129,6 +130,20 @@ void YaesuValuesTest::toneModeSwap()
     QCOMPARE(yaesuSwapToneMode(4), quint8(4));
     for (quint8 mode = 0; mode < 10; ++mode)
         QCOMPARE(yaesuSwapToneMode(yaesuSwapToneMode(mode)), mode);
+}
+
+void YaesuValuesTest::widthMaskSelectsModes()
+{
+    // FT-710.rig SSB widths: LSB is mode '1' and USB is mode '2'.
+    QVERIFY(yaesuWidthAppliesToMode(0x0006, '1'));
+    QVERIFY(yaesuWidthAppliesToMode(0x0006, '2'));
+    QVERIFY(!yaesuWidthAppliesToMode(0x0006, '3'));
+    QVERIFY(!yaesuWidthAppliesToMode(0x0006, 'A'));
+    // Modes above 9 are hex digits.
+    QVERIFY(yaesuWidthAppliesToMode(0x1000, 'C'));
+    QVERIFY(!yaesuWidthAppliesToMode(0x0008, 'C'));
+    // No mode known yet.
+    QVERIFY(!yaesuWidthAppliesToMode(0xffff, 0xff));
 }
 
 int runYaesuValuesTests(int argc, char **argv)

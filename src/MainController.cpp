@@ -6633,6 +6633,8 @@ void MainController::receiveValueFromQueue(cacheItem val)
         break;
     }
     case funcFilterWidth:
+        // Not from the user, so nothing is sent back to the radio.
+        receivers[val.receiver]->setFilterWidth(val.value.value<ushort>(), false);
         receivers[val.receiver]->setPassbandWidth(val.value.value<ushort>());
         break;
 

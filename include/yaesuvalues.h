@@ -38,3 +38,8 @@ int yaesuCwPitchStepsFromHz(int hz);
 // 2 = CTCSS encode only (tone); rigs like it set ToneSquelchIsOne in the rig
 // file. This swaps 1 and 2; other values are the same both ways.
 quint8 yaesuSwapToneMode(quint8 mode);
+
+// The Bands mask of a rig file width has one bit per mode, numbered by the hex
+// digit the radio uses for the mode ('1'-'9', 'A'-'F'). modeReg is that digit
+// as ASCII, as kept in modeInfo::reg.
+bool yaesuWidthAppliesToMode(quint16 bands, quint8 modeReg);

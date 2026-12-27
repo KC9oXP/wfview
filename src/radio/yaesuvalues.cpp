@@ -129,3 +129,10 @@ quint8 yaesuSwapToneMode(quint8 mode)
         return 1;
     return mode;
 }
+
+bool yaesuWidthAppliesToMode(quint16 bands, quint8 modeReg)
+{
+    bool ok = false;
+    const int bit = QByteArray(1, char(modeReg)).toInt(&ok, 16);
+    return ok && ((bands >> bit) & 0x01);
+}

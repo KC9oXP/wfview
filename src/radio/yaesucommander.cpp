@@ -831,9 +831,24 @@ bool yaesuCommander::queueParsedExternalCommand(funcs func, const funcType &type
         break;
     case funcPBTInner:
     case funcPBTOuter:
-    case funcFilterWidth:
         value.setValue<ushort>(d.mid(0, type.bytes).toUShort(&ok));
         break;
+    case funcFilterWidth:
+    {
+        // The client sends the radio's width code, but the queue carries Hz.
+        const ushort code = d.mid(0, type.bytes).toUShort(&ok);
+        const modeInfo m = queue->getCache(rigCaps.commands.contains(funcSelectedMode) ? funcSelectedMode : funcMode,
+                                           receiver).value.value<modeInfo>();
+        for (const auto &w : rigCaps.widths)
+        {
+            if (ok && w.num == code && yaesuWidthAppliesToMode(w.bands, m.reg))
+            {
+                value = QVariant::fromValue<ushort>(w.hz);
+                break;
+            }
+        }
+        break;
+    }
     case funcXitFreq:
     case funcRitFreq:
     {
@@ -1250,11 +1265,11 @@ void yaesuCommander::parseData(QByteArray data)
             auto m = queue->getCache(rigCaps.commands.contains(funcSelectedMode)?funcSelectedMode:funcMode,receiver).value.value<modeInfo>();
             for (const auto& w: rigCaps.widths)
             {
-                if ((w.bands >> m.reg) & 0x01)
+                if (yaesuWidthAppliesToMode(w.bands, m.reg))
                 {
                     if (v == w.num)
                     {
-                        value.setValue<short>(w.hz);
+                        value = QVariant::fromValue<ushort>(w.hz);
                         break;
                     }
                 }
@@ -2086,7 +2101,7 @@ void yaesuCommander::receiveCommand(funcs func, QVariant value, uchar receiver)
                     auto m = queue->getCache(rigCaps.commands.contains(funcSelectedMode)?funcSelectedMode:funcMode,receiver).value.value<modeInfo>();
                     for (const auto& w: rigCaps.widths)
                     {
-                        if ((w.bands >> m.reg) & 0x01 )
+                        if (yaesuWidthAppliesToMode(w.bands, m.reg))
                         {
                             if (w.hz >= width) {
                                 payload.append(QString::number(w.num).rightJustified(cmd.bytes, QChar('0')).toLatin1());

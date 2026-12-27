@@ -1581,6 +1581,10 @@ Control {
                         id: filterWidthSlider
                         objectName: "filterWidth"
                         visible: drawerGrid.features.filterWidth === true
+                        enabled: to > from
+                        from: controller ? controller.filterWidthMin : 0
+                        to: controller ? controller.filterWidthMax : 0
+                        stepSize: 50
                         value: controller ? controller.filterWidth : 0
                         onMoved: controller.filterWidth = value
                         //Layout.preferredWidth: 120
