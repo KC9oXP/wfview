@@ -1325,9 +1325,9 @@ void yaesuCommander::parseData(QByteArray data)
             break;
         case funcIFShift:
         {
-            // 0, then a sign and four digits. Negative shifts travel in a ushort.
+            // Ends in a sign and four digits. Negative shifts travel in a ushort.
             int hz = 0;
-            if (yaesuParseIfShift(d.mid(1), &hz))
+            if (yaesuParseIfShift(d.right(5), &hz))
                 value.setValue<ushort>(ushort(short(hz)));
             break;
         }
@@ -1979,8 +1979,10 @@ void yaesuCommander::receiveCommand(funcs func, QVariant value, uchar receiver)
             }
             else if (func == funcIFShift)
             {
-                // A negative shift arrives in a ushort. The radio takes 0, a sign and four digits.
-                payload.append("0");
+                // A negative shift arrives in a ushort. The radio takes a sign and four digits,
+                // with a 0 in front unless the rig file gives the value as those 5 bytes (FT-991A).
+                if (cmd.bytes != 5)
+                    payload.append("0");
                 payload.append(yaesuFormatIfShift(short(value.toInt())));
             }
             else if (func == funcAutoInformation)
