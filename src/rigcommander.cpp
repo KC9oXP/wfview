@@ -344,6 +344,7 @@ void rigCommander::determineRigCaps()
     rigCaps.toneSquelchIsOne = settings->value("ToneSquelchIsOne", false).toBool();
     rigCaps.splitSetBase = quint8(settings->value("SplitSetBase", 0).toUInt());
     rigCaps.tunerTuneValue = quint8(settings->value("TunerTuneValue", 3).toUInt());
+    rigCaps.memoryReplyLacksChannel = settings->value("MemoryReplyLacksChannel", false).toBool();
     rigCaps.scopeCenterFollowsTx = settings->value("ScopeCenterFollowsTx", false).toBool();
     rigCaps.hasFDcomms = settings->value("HasFDComms",false).toBool();
     rigCaps.hasCommand29 = settings->value("HasCommand29",false).toBool();

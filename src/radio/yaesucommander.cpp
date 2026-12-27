@@ -1523,12 +1523,23 @@ void yaesuCommander::parseData(QByteArray data)
         case funcIdMeter:
             value.setValue(getMeterCal(meterCurrent, d.left(rmMeterDigits).toUShort()));
             break;
+        case funcMemoryWrite:
+            // The FT-991A reads and writes memories with the same command (MT).
+            func = funcMemoryContents;
+            Q_FALLTHROUGH();
         case funcMemoryContents:
         // Contains the contents of the rig memory
         {
             qDebug() << "Received mem:" << d;
             memoryType mem;
             if (parseMemory(d,&rigCaps.memParser,&mem)) {
+                if (rigCaps.memoryReplyLacksChannel)
+                {
+                    if (memoryChannelAsked == 0)
+                        break;
+                    mem.channel = memoryChannelAsked;
+                    memoryChannelAsked = 0;
+                }
                 value.setValue(mem);
             }
             break;
@@ -1609,6 +1620,17 @@ void yaesuCommander::parseData(QByteArray data)
             break;
         case funcFA:
         {
+            if (rigCaps.memoryReplyLacksChannel && memoryChannelAsked != 0 && lastCommand.func == funcMemoryContents)
+            {
+                memoryType mem;
+                mem.channel = memoryChannelAsked;
+                mem.scan = 4; // Not in use
+                memset(mem.name, 0x0, sizeof(mem.name));
+                memoryChannelAsked = 0;
+                func = funcMemoryContents;
+                value.setValue(mem);
+                break;
+            }
             // ?; names no command, and with auto information on it can arrive after later
             // commands were sent, so report every command sent shortly before it.
             QByteArrayList recent;
@@ -2092,6 +2114,8 @@ void yaesuCommander::receiveCommand(funcs func, QVariant value, uchar receiver)
                         payload.append(QString::number(quint16(value.value<uint>() & 0xffff)).leftJustified(cmd.bytes, QChar('0')).toLatin1());
                     else
                         payload.append(QString::number(quint16(value.value<uint>() & 0xffff)).rightJustified(cmd.bytes, QChar('0')).toLatin1());
+                    if (func == funcMemoryContents)
+                        memoryChannelAsked = quint16(value.value<uint>() & 0xffff);
                     qDebug(logRig()) << "Sending:" << funcString[func] << "command:" << payload;
                 } else {
                     if (cmd.padr)

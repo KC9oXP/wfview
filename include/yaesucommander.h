@@ -101,6 +101,8 @@ private:
         QByteArray data;
     };
     QList<sentCommand> recentCommands;
+    // The memory channel last asked for, 0 when no reply is due (rigCaps.memoryReplyLacksChannel).
+    quint16 memoryChannelAsked = 0;
     QElapsedTimer commandClock;
     uchar lastCompressorLevel = 0; // last non-zero speech processor level
     bool clarifierTx = false; // TX clarifier as last reported by CF000

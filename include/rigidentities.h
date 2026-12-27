@@ -340,6 +340,9 @@ struct rigCapabilities {
     quint8 splitSetBase = 0;
     // The Yaesu AC value that starts a tuning cycle: 3 on the FT-710, 2 on the FT-991A.
     quint8 tunerTuneValue = 3;
+    // The channel number in a memory reply is the channel shown on the radio, not the one asked
+    // for, and an empty channel is answered with ?; (FT-991A).
+    bool memoryReplyLacksChannel = false;
     // In centre mode with split on, the radio centres its transmit spectrum on the transmit
     // frequency (TS-890S), so a scope axis that wfview works out must follow the TX VFO while
     // transmitting. Radios whose scope data carries its own range (Icom) don't need this.

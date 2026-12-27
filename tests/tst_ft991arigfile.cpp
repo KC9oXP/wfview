@@ -30,6 +30,7 @@ void Ft991aRigFileTest::identity()
     QCOMPARE(rig.value("ToneSquelchIsOne").toBool(), true); // CT01 is tone squelch
     QCOMPARE(rig.value("SplitSetBase").toInt(), 2);         // FT2 off, FT3 on
     QCOMPARE(rig.value("TunerTuneValue").toInt(), 2);       // AC002
+    QCOMPARE(rig.value("MemoryReplyLacksChannel").toBool(), true);
 }
 
 void Ft991aRigFileTest::commands()
@@ -51,6 +52,10 @@ void Ft991aRigFileTest::commands()
     rig.endArray();
     QCOMPARE(strings.value("Split/Duplex"), QStringLiteral("FT"));
     QCOMPARE(strings.value("RIT Status"), QStringLiteral("RT"));
+    // MT carries the whole channel and its name, so there is no separate tag command.
+    QCOMPARE(strings.value("Memory Contents"), QStringLiteral("MT"));
+    QCOMPARE(strings.value("Memory Write"), QStringLiteral("MT"));
+    QVERIFY(!strings.contains("Memory Tag"));
 
     const int periodic = rig.beginReadArray("Rig/Periodic");
     QVERIFY(periodic > 0);
