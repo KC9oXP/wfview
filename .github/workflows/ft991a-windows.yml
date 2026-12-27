@@ -1,0 +1,210 @@
+# Test builds of wfview with Yaesu FT-991A support, for this fork only.
+# The code is the add-ft991a branch. This file is not part of the change offered to wf-group/wfview.
+name: FT-991A test build (Windows x64)
+
+permissions:
+  contents: read
+
+env:
+  QT6_VERSION: 6.10.3
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+  WFVIEW_MCP_CONFIG: CONFIG+=mcp
+  FT991A_BUILD: 3.0-ft991a-beta1
+
+on:
+  push:
+    branches: [ft991a-build]
+  workflow_dispatch:
+
+jobs:
+  ft991a-windows-x64:
+    runs-on: windows-2022
+    outputs:
+      version_string: ${{ steps.version_info.outputs.version_string }}
+      has_tag: ${{ steps.version_info.outputs.has_tag }}
+
+    steps:
+      - name: Checkout wfview
+        uses: actions/checkout@v6
+        with:
+          path: wfview
+          fetch-depth: 0
+
+      - name: Determine version
+        id: version_info
+        shell: bash
+        run: |
+          SHORT=$(git -C wfview rev-parse --short HEAD)
+          VERSION_STRING="$FT991A_BUILD"
+          VERSION_NUMBER=$(grep '^WFVIEW_BASE_VERSION' wfview/version.pri | grep -oE '[0-9]+(\.[0-9]+)*')
+          HAS_TAG=false
+          echo "version_string=$VERSION_STRING" >> "$GITHUB_OUTPUT"
+          echo "version_number=$VERSION_NUMBER" >> "$GITHUB_OUTPUT"
+          echo "git_short=$SHORT" >> "$GITHUB_OUTPUT"
+          echo "has_tag=$HAS_TAG" >> "$GITHUB_OUTPUT"
+          echo "Version: $VERSION_STRING numeric=$VERSION_NUMBER (has_tag=$HAS_TAG)"
+
+      - name: Cache dependencies
+        uses: actions/cache@v5
+        id: cache-deps
+        with:
+          path: |
+            portaudio
+            opus
+            hidapi
+            rtaudio
+            r8brain-free-src
+            eigen
+          key: windows-deps-${{ hashFiles('wfview/wfview.pro') }}
+
+      - name: Checkout dependencies
+        if: steps.cache-deps.outputs.cache-hit != 'true'
+        shell: bash
+        run: |
+          git clone --depth=1 https://github.com/PortAudio/portaudio.git portaudio
+          git clone --depth=1 https://github.com/xiph/opus.git opus
+          git clone --depth=1 https://github.com/libusb/hidapi.git hidapi
+          git clone --depth=1 https://github.com/thestk/rtaudio.git rtaudio
+          git clone --depth=1 https://github.com/avaneev/r8brain-free-src.git r8brain-free-src
+          git clone --depth=1 --branch 5.0.1 https://gitlab.com/libeigen/eigen.git eigen
+
+      - name: Install Qt
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: ${{ env.QT6_VERSION }}
+          cache: true
+          host: windows
+          target: desktop
+          arch: win64_msvc2022_64
+          modules: qtserialport qtwebsockets qtmultimedia
+          tools: tools_ifw
+
+      - name: Set up MSVC
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      - name: Install jom
+        shell: powershell
+        run: |
+          for ($attempt = 1; $attempt -le 3; $attempt++) {
+            choco install jom -y
+            if ($LASTEXITCODE -eq 0) { exit 0 }
+            Start-Sleep -Seconds (10 * $attempt)
+          }
+          exit $LASTEXITCODE
+
+      - name: Patch PortAudio output name
+        shell: bash
+        run: |
+          echo "set_target_properties(portaudio PROPERTIES OUTPUT_NAME portaudio_x64)" >> portaudio/CMakeLists.txt
+
+      - name: Build PortAudio
+        shell: cmd
+        working-directory: ${{ github.workspace }}\portaudio
+        run: |
+          cmake -B build ^
+            -G "Visual Studio 17 2022" ^
+            -A x64 ^
+            -DPA_BUILD_SHARED=ON ^
+            -DPA_BUILD_STATIC=OFF
+          cmake --build build --config Release
+
+          mkdir msvc\X64\Release
+          copy build\Release\portaudio_x64.dll msvc\X64\Release\portaudio_x64.dll
+          copy build\Release\portaudio_x64.lib msvc\X64\Release\portaudio_x64.lib
+
+      - name: Build HIDAPI
+        shell: cmd
+        working-directory: ${{ github.workspace }}\hidapi
+        run: |
+          cmake -B build ^
+            -G "Visual Studio 17 2022" ^
+            -A x64 ^
+            -DBUILD_SHARED_LIBS=ON
+          cmake --build build --config Release
+
+          mkdir windows\X64\Release
+          copy build\src\windows\Release\hidapi.dll windows\X64\Release\
+          copy build\src\windows\Release\hidapi.lib windows\X64\Release\
+
+      - name: Patch Opus output name
+        shell: bash
+        run: |
+          echo "set_target_properties(opus PROPERTIES OUTPUT_NAME opus-0)" >> opus/CMakeLists.txt
+
+      - name: Build Opus
+        shell: cmd
+        working-directory: ${{ github.workspace }}\opus
+        run: |
+          cmake -B build ^
+            -G "Visual Studio 17 2022" ^
+            -A x64 ^
+            -DBUILD_SHARED_LIBS=ON
+          cmake --build build --config Release
+
+          mkdir win32\VS2015\x64\ReleaseDLL
+          copy build\Release\opus-0.dll win32\VS2015\x64\ReleaseDLL\opus-0.dll
+          copy build\Release\opus-0.lib win32\VS2015\x64\ReleaseDLL\opus.lib
+
+      - name: Build wfview
+        shell: cmd
+        working-directory: wfview
+        run: |
+          qmake wfview.pro CONFIG+=release ${{ env.WFVIEW_MCP_CONFIG }}
+          jom -j %NUMBER_OF_PROCESSORS%
+
+      - name: Deploy Qt dependencies
+        shell: cmd
+        run: |
+          windeployqt ^
+            --release ^
+            --qmldir wfview\qml ^
+            --no-system-d3d-compiler ^
+            wfview\wfview-release\wfview.exe
+
+      - name: Build Qt Installer
+        shell: pwsh
+        run: |
+          $VERSION = "${{ steps.version_info.outputs.version_number }}"
+          $VERSION_STRING = "${{ steps.version_info.outputs.version_string }}"
+          $DATE = Get-Date -Format 'yyyy-MM-dd'
+          $PKG_DIR = "wfview\installer\packages\org.wfview.wfview"
+
+          # Copy app files into package data
+          New-Item -ItemType Directory -Force -Path "$PKG_DIR\data"
+          Copy-Item -Recurse -Force "wfview\wfview-release\*" "$PKG_DIR\data\"
+
+          # Download VC redist into package data so installscript.qs can run it
+          Invoke-WebRequest -Uri "https://aka.ms/vs/17/release/vc_redist.x64.exe" `
+            -OutFile "$PKG_DIR\data\vc_redist.x64.exe"
+
+          # Inject version and date into config.xml and package.xml
+          (Get-Content "wfview\installer\config\config.xml") `
+            -replace '<Version>.*</Version>', "<Version>$VERSION</Version>" `
+            -replace '<Title>.*</Title>', "<Title>Welcome to the wfview $VERSION_STRING (x64) installer</Title>" |
+            Set-Content "wfview\installer\config\config.xml"
+
+          (Get-Content "$PKG_DIR\meta\package.xml") `
+            -replace '<Version>.*</Version>', "<Version>$VERSION</Version>" `
+            -replace '<ReleaseDate>.*</ReleaseDate>', "<ReleaseDate>$DATE</ReleaseDate>" |
+            Set-Content "$PKG_DIR\meta\package.xml"
+
+          # Build installer
+          binarycreator `
+            --offline-only `
+            -c wfview\installer\config\config.xml `
+            -p wfview\installer\packages `
+            "wfview-windows-x64-setup.exe"
+
+      - name: Upload the installer
+        uses: actions/upload-artifact@v7
+        with:
+          name: wfview-FT991A-${{ steps.version_info.outputs.version_string }}-win64-setup
+          path: wfview-windows-x64-setup.exe
+
+      - name: Upload the program folder
+        uses: actions/upload-artifact@v7
+        with:
+          name: wfview-FT991A-${{ steps.version_info.outputs.version_string }}-win64-portable
+          path: wfview/wfview-release
