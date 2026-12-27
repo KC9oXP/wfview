@@ -56,6 +56,7 @@ void Ft991aRigFileTest::commands()
     QCOMPARE(strings.value("Memory Contents"), QStringLiteral("MT"));
     QCOMPARE(strings.value("Memory Write"), QStringLiteral("MT"));
     QVERIFY(!strings.contains("Memory Tag"));
+    QCOMPARE(strings.value("IF Shift"), QStringLiteral("IS0"));
 
     const int periodic = rig.beginReadArray("Rig/Periodic");
     QVERIFY(periodic > 0);
