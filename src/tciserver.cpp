@@ -461,6 +461,17 @@ void tciServer::processCommand(QWebSocket *client, const QString &rawCommand)
     }
 }
 
+void tciServer::updateTxSensorsRequest()
+{
+    bool wanted = false;
+    for (auto it = clients.cbegin(); it != clients.cend(); ++it)
+        wanted = wanted || it.value().txSensors;
+    if (wanted == txSensorsWanted)
+        return;
+    txSensorsWanted = wanted;
+    emit txSensorsRequested(wanted);
+}
+
 void tciServer::updateClientState(QWebSocket *client, const QString &command, const QStringList &args)
 {
     auto it = clients.find(client);
@@ -509,6 +520,7 @@ void tciServer::updateClientState(QWebSocket *client, const QString &command, co
     }
 
     updateChronoTimer();
+    updateTxSensorsRequest();
 }
 
 bool tciServer::setCommandValue(const QString &command, const QStringList &args)
@@ -818,6 +830,7 @@ void tciServer::socketDisconnected()
         if (wasTxAudioClient)
             emit transmitRequested(false);
         updateChronoTimer();
+        updateTxSensorsRequest();
     }
 
     bool haveConnectedClient = false;
