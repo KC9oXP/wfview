@@ -6,7 +6,7 @@ Test release of wfview with Yaesu FT-991A support. This is an unofficial build f
 |---|---|
 | Windows 10/11, installer | `wfview-3.0-ft991a-beta3-win64-setup.exe` |
 | Windows 10/11, portable: unzip and run `wfview.exe` | `wfview-3.0-ft991a-beta3-win64-portable.zip` |
-| Debian 12, Ubuntu 22.04 and newer | `wfview-ft991a_3.0~ft991a.beta3_amd64.deb` |
+| Debian 12, Ubuntu 22.04 and newer | `wfview-3.0-ft991a-beta3-amd64.deb` |
 | Other 64-bit Linux | `wfview-3.0-ft991a-beta3-x86_64.AppImage` |
 
 The files are not signed, so Windows may warn you before running them. The Windows installer and the .deb install next to a normal wfview, but share its settings.

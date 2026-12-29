@@ -76,7 +76,7 @@ Description: wfview with Yaesu FT-991A support (test build)
  of wfview with support for the Yaesu FT-991A added.
 EOF
 cat "$deb/DEBIAN/control"
-dpkg-deb --root-owner-group --build "$deb" "$OLDPWD/releases/${name}_${debversion}_amd64.deb"
+dpkg-deb --root-owner-group --build "$deb" "$OLDPWD/releases/wfview-${version}-amd64.deb"
 
 export LINUXDEPLOY_OUTPUT_VERSION=$version
 ./linuxdeploy --appdir "$app" --output appimage
