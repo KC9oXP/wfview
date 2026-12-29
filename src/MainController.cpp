@@ -7810,6 +7810,8 @@ QStringList MainController::systemRigLocationCandidates()
         // Running as an AppImage, so PREFIX is not useful. The installer puts rigs in
         // ~/.local/share (user install) or /usr/local/share (root install); fall back
         // to the copy bundled inside the AppImage.
+        // This build looks at its own copy first: a stock wfview's rigs have no FT-991A.
+        candidates << appDir + "/usr/share/wfview/rigs";
         candidates << QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + "/wfview/rigs";
         for (const QString &dataDir : QStandardPaths::standardLocations(QStandardPaths::GenericDataLocation))
             candidates << dataDir + "/wfview/rigs";

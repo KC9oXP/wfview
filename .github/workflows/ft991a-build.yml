@@ -1,0 +1,143 @@
+# Builds, tests and releases wfview with Yaesu FT-991A support, for this fork only.
+# This branch is add-ft991a plus a few extras. Its workflow, tools/ft991a and the extras
+# are not part of the change offered to wf-group/wfview.
+#
+# A push to ft991a-build builds and tests every package.
+# Pushing the tag v<version in tools/ft991a/version.txt> does the same, and publishes
+# them on the Releases page if everything passed.
+name: FT-991A build
+
+on:
+  push:
+    branches: [ft991a-build]
+    tags: ['v*-ft991a-*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  QT6_VERSION: 6.10.3
+
+jobs:
+  windows:
+    runs-on: windows-2022
+    steps:
+      # A folder with a space in its name, like the one the script is used from.
+      - uses: actions/checkout@v6
+        with:
+          path: WFView 991A/wfview
+          fetch-depth: 0
+      - name: Check the tag
+        if: github.ref_type == 'tag'
+        shell: bash
+        working-directory: WFView 991A/wfview
+        run: test "$GITHUB_REF_NAME" = "v$(head -n 1 tools/ft991a/version.txt | tr -d '\r')"
+      - name: Install Qt
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: ${{ env.QT6_VERSION }}
+          cache: true
+          host: windows
+          target: desktop
+          arch: win64_msvc2022_64
+          modules: qtserialport qtwebsockets qtmultimedia
+          tools: tools_ifw
+      - name: Build, test and package
+        shell: powershell
+        working-directory: WFView 991A/wfview
+        run: .\tools\ft991a\build-windows.ps1
+      - name: Test the packages
+        shell: powershell
+        working-directory: WFView 991A/wfview
+        run: |
+          .\tools\ft991a\test-windows-packages.ps1
+      - uses: actions/upload-artifact@v7
+        with:
+          name: wfview-ft991a-windows
+          path: WFView 991A/wfview/releases/*
+          if-no-files-found: error
+
+  linux:
+    # Ubuntu 22.04, so the packages also run on older distributions.
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - name: Check the tag
+        if: github.ref_type == 'tag'
+        run: test "$GITHUB_REF_NAME" = "v$(head -n 1 tools/ft991a/version.txt)"
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get -y install build-essential libhidapi-dev libopus-dev libeigen3-dev \
+            portaudio19-dev librtaudio-dev libudev-dev libpulse-dev libjack-jackd2-dev \
+            libgl1-mesa-dev libxkbcommon-x11-0 libxcb-cursor0 libxcb-icccm4 libxcb-keysyms1 \
+            libxcb-shape0 libxcb-xinerama0 file
+      - name: Install Qt
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: ${{ env.QT6_VERSION }}
+          cache: true
+          host: linux
+          target: desktop
+          arch: linux_gcc_64
+          modules: qtserialport qtwebsockets qtmultimedia
+      - name: Unit tests
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: |
+          mkdir tests-build && cd tests-build
+          qmake ../tests/tests.pro CONFIG+=release
+          make -j$(nproc)
+          ./wfview-tests
+      - name: Build wfview
+        run: |
+          qmake wfview.pro CONFIG+=release CONFIG+=mcp PREFIX=/opt/wfview-ft991a/usr \
+            WFVIEW_TAG_OVERRIDE=v$(head -n 1 tools/ft991a/version.txt)
+          make -j$(nproc)
+      - name: Package
+        run: tools/ft991a/package-linux.sh
+      - name: Test the AppImage
+        env:
+          APPIMAGE_EXTRACT_AND_RUN: '1'
+        run: |
+          version=$(head -n 1 tools/ft991a/version.txt)
+          tools/ft991a/test-linux-package.sh "$PWD/releases/wfview-$version-x86_64.AppImage" "$version"
+      - name: Test the .deb on Ubuntu 22.04, Ubuntu 24.04 and Debian 12
+        run: |
+          version=$(head -n 1 tools/ft991a/version.txt)
+          for image in ubuntu:22.04 ubuntu:24.04 debian:12; do
+            echo "=== $image"
+            docker run --rm -v "$PWD:/src:ro" "$image" bash -ec "
+              apt-get update -q >/dev/null
+              DEBIAN_FRONTEND=noninteractive apt-get install -qy /src/releases/*.deb >/dev/null
+              /src/tools/ft991a/test-linux-package.sh wfview-ft991a '$version' /opt/wfview-ft991a/usr"
+          done
+      - uses: actions/upload-artifact@v7
+        with:
+          name: wfview-ft991a-linux
+          path: releases/*
+          if-no-files-found: error
+
+  publish:
+    needs: [windows, linux]
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v7
+        with:
+          path: packages
+          merge-multiple: true
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ls -l packages
+          test "$(ls packages | wc -l)" -eq 4
+          gh release create "$GITHUB_REF_NAME" packages/* --verify-tag --prerelease \
+            --title "wfview FT-991A ${GITHUB_REF_NAME#v}" --notes-file tools/ft991a/release-notes.md
