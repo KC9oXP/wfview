@@ -31,7 +31,13 @@ Test-Program (Join-Path $Work "wfview-$Version-win64") "portable"
 
 $Target = Join-Path $Work "installed"
 $Setup = Join-Path $Repo "releases\wfview-$Version-win64-setup.exe"
-$Process = Start-Process $Setup -PassThru -ArgumentList "install", "--root", "`"$Target`"", "--accept-licenses", "--accept-messages", "--confirm-command"
-if (-not $Process.WaitForExit(300000)) { $Process.Kill(); throw "The installer did not finish" }
+# Through cmd, so its messages can be shown. The quotes are cmd's.
+$SetupLog = Join-Path $Work "setup.log"
+$Command = "`"`"$Setup`" install --root `"$Target`" --accept-licenses --accept-messages --confirm-command --verbose > `"$SetupLog`" 2>&1`""
+$Process = Start-Process "$env:SystemRoot\System32\cmd.exe" -PassThru -NoNewWindow -ArgumentList "/s", "/c", $Command
+$Process.Handle | Out-Null # Without this, ExitCode stays empty.
+$Finished = $Process.WaitForExit(300000)
+if (-not $Finished -or $Process.ExitCode -ne 0) { Get-Content $SetupLog -Tail 60 | Out-Host }
+if (-not $Finished) { taskkill /F /T /PID $Process.Id; throw "The installer did not finish" }
 if ($Process.ExitCode -ne 0) { throw "The installer failed with exit code $($Process.ExitCode)" }
 Test-Program $Target "installer"
