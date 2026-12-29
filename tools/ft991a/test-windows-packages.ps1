@@ -3,7 +3,8 @@
 $ErrorActionPreference = "Stop"
 $Repo = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
 $Version = (Get-Content (Join-Path $PSScriptRoot "version.txt") -TotalCount 1).Trim()
-$Work = Join-Path $env:TEMP "wfview package test"
+# Not $env:TEMP, which can be a short name like RUNNER~1: the installer refuses a ~ in its folder.
+$Work = Join-Path $env:LOCALAPPDATA "Temp\wfview package test"
 if (Test-Path $Work) { Remove-Item -Recurse -Force $Work }
 New-Item -ItemType Directory -Path $Work | Out-Null
 $env:PATH = "$env:SystemRoot\System32;$env:SystemRoot"

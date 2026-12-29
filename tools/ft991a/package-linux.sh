@@ -56,6 +56,8 @@ depends=$(find "$bundled" -type f \( -name '*.so*' -o -path '*/bin/wfview' \) -p
     while read -r lib; do dpkg -S "$lib" 2>/dev/null || dpkg -S "/usr$lib" 2>/dev/null || dpkg -S "${lib#/usr}"; done |
     cut -d: -f1 | sort -u | grep -v -x -e libc6 | paste -sd, | sed 's/,/, /g')
 test -n "$depends"
+# On Ubuntu 24.04 a plain libasound2 can be satisfied by an OSS stand-in that lacks what PortAudio uses.
+depends=${depends/libasound2,/libasound2t64 | libasound2,}
 
 # A ~ sorts a beta before the final version.
 debversion=$(echo "$version" | sed -E 's/-/~/; s/-/./g')
