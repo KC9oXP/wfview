@@ -154,7 +154,13 @@ if (-not $SkipTests) {
         Run "qmake" @("..\wfview\tests\tests.pro", "CONFIG+=release", "CONFIG-=debug_and_release")
         Run $Jom @("/NOLOGO")
         $TestExe = Get-ChildItem -Path $TestBuild -Recurse -Filter "wfview-tests.exe" | Select-Object -First 1
-        Run $TestExe.FullName @()
+        # Through a file, because Qt Test sends its results to the debugger when there is no console.
+        $TestLog = Join-Path $TestBuild "tests.log"
+        $env:QT_FORCE_STDERR_LOGGING = "1"
+        cmd /c "$($TestExe.FullName) > $TestLog 2>&1"
+        $TestCode = $LASTEXITCODE
+        Get-Content $TestLog | Where-Object { $TestCode -ne 0 -or $_ -match "^(FAIL|Totals)" } | Out-Host
+        if ($TestCode -ne 0) { throw "The unit tests failed with exit code $TestCode" }
     } finally { Pop-Location }
 }
 
