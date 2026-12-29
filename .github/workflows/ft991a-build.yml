@@ -99,21 +99,12 @@ jobs:
           make -j$(nproc)
       - name: Package
         run: tools/ft991a/package-linux.sh
-      - name: Test the AppImage
-        env:
-          APPIMAGE_EXTRACT_AND_RUN: '1'
-        run: |
-          version=$(head -n 1 tools/ft991a/version.txt)
-          tools/ft991a/test-linux-package.sh "$PWD/releases/wfview-$version-x86_64.AppImage" "$version"
-      - name: Test the .deb on Ubuntu 22.04, Ubuntu 24.04 and Debian 12
+      - name: Test the packages on Ubuntu 22.04, Ubuntu 24.04 and Debian 12
         run: |
           version=$(head -n 1 tools/ft991a/version.txt)
           for image in ubuntu:22.04 ubuntu:24.04 debian:12; do
             echo "=== $image"
-            docker run --rm -v "$PWD:/src:ro" "$image" bash -ec "
-              apt-get update -q >/dev/null
-              DEBIAN_FRONTEND=noninteractive apt-get install -qy /src/releases/*.deb >/dev/null
-              /src/tools/ft991a/test-linux-package.sh wfview-ft991a '$version' /opt/wfview-ft991a/usr"
+            docker run --rm -v "$PWD:/src:ro" "$image" /src/tools/ft991a/test-linux-package.sh /src/releases "$version"
           done
       - uses: actions/upload-artifact@v7
         with:
