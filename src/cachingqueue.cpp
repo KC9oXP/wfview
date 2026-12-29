@@ -149,7 +149,10 @@ void cachingQueue::run()
                 locker.relock();  // restore original "mutex held" assumption
             }
 
-#ifdef Q_OS_MACOS
+#ifndef Q_OS_MACOS
+            QCoreApplication::processEvents();
+#endif
+            // A wake-up that arrives just as the wait times out is lost, so pass values on here too.
             QQueue<cacheItem> valuesToSend;
             QStringList msgsToSend;
 
@@ -164,9 +167,6 @@ void cachingQueue::run()
             for (const auto& m : msgsToSend)
                 emit sendMessage(m);
             locker.relock();
-#else
-            QCoreApplication::processEvents();
-#endif
             deadline.setRemainingTime(queueInterval); // reset the deadline to the poll frequency
 
         }
